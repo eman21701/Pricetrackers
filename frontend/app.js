@@ -454,7 +454,7 @@ function paintResults({ drawRuler = false } = {}) {
         }
       : {
           heading: `No results for "${state.query}"`,
-          text: "Try a broader term, like a product type instead of a model number.",
+          text: "Check the spelling, or try fewer or more general words.",
           action: `<div class="chips">${suggestionChips()}</div>`
         }
   });
