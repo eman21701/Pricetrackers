@@ -88,6 +88,18 @@ async function handleLiveSearch(request, response) {
     }
   }
 
+  return fetchRetailerOffers(apiKey, query, response, production);
+}
+
+/**
+ * Fetch both retailers and cache only complete production results.
+ * @param {string} apiKey SerpAPI key.
+ * @param {string} query Validated shopper query.
+ * @param {ExpressResponse} response Outgoing response.
+ * @param {boolean} production Whether production caching is enabled.
+ */
+async function fetchRetailerOffers(apiKey, query, response, production) {
+  const key = query.toLowerCase();
   const [amazon, walmart] = await Promise.allSettled([
     serp(apiKey, {
       engine: "amazon",

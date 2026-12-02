@@ -34,7 +34,9 @@ self.addEventListener("fetch", (event) => {
   if (
     event.request.method !== "GET" ||
     url.origin !== self.location.origin ||
-    !ASSETS.some((asset) => new URL(asset, self.location.href).href === url.href)
+    !ASSETS.some(
+      (asset) => new URL(asset, self.location.href).href === url.href
+    )
   ) {
     return;
   }
