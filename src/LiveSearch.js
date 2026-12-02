@@ -1,6 +1,27 @@
 import { writeLog } from "./Logger.js";
 import { isRelevant } from "./SearchRelevance.js";
 
+// Shared by one server process. A restart resets the cache and allowance.
+const cache = new Map();
+let budgetDay = -1;
+let attempts = 0;
+
+/**
+ * Reserves a pair of retailer requests before either request starts.
+ * Failed attempts count too. Invalid limits disable new requests.
+ */
+function reserveSearch() {
+  const day = Math.floor(Date.now() / 86400000);
+  if (day !== budgetDay) {
+    budgetDay = day;
+    attempts = 0;
+  }
+  const limit = Number(process.env.SEARCHES_PER_DAY ?? 20);
+  if (!Number.isSafeInteger(limit) || attempts >= limit) return false;
+  attempts += 1;
+  return true;
+}
+
 /**
  * @typedef {import("express").Express} ExpressApp
  * @typedef {import("express").Request} ExpressRequest
@@ -52,6 +73,21 @@ async function handleLiveSearch(request, response) {
     });
   }
 
+  const production = process.env.NODE_ENV === "production";
+  const key = query.toLowerCase();
+  if (production) {
+    const hit = cache.get(key);
+    if (hit && hit.expires > Date.now()) {
+      return response.json({ ...hit.body, query, cached: true });
+    }
+    if (!reserveSearch()) {
+      return response.status(429).json({
+        error: "Today's live search allowance has been reached.",
+        code: "SEARCH_LIMIT"
+      });
+    }
+  }
+
   const [amazon, walmart] = await Promise.allSettled([
     serp(apiKey, {
       engine: "amazon",
@@ -79,12 +115,17 @@ async function handleLiveSearch(request, response) {
     });
   }
 
-  response.json({
+  const body = {
     query,
     notice: searchNotice(failed),
     amazon: amazonOffers(query, settledBody(amazon)),
     walmart: walmartOffers(query, settledBody(walmart))
-  });
+  };
+  if (production && failed.length === 0) {
+    if (cache.size >= 100) cache.clear();
+    cache.set(key, { body, expires: Date.now() + 3600000 });
+  }
+  response.json(body);
 }
 
 /**
@@ -116,7 +157,7 @@ function logSearchFailure(response, retailer, error) {
     request_id: response.locals.requestId,
     user_id: response.locals.userId ?? null,
     retailer,
-    error_message: error instanceof Error ? error.message : String(error)
+    error_type: error instanceof Error ? error.name : "ProviderError"
   });
 }
 
@@ -141,7 +182,7 @@ async function serp(apiKey, params) {
     url.searchParams.set(key, value);
   }
 
-  const result = await fetch(url);
+  const result = await fetch(url, { signal: AbortSignal.timeout(20000) });
   const body = await result.json();
 
   if (result.ok && body.error && isNoResultsMessage(String(body.error))) {

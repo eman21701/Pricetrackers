@@ -81,6 +81,25 @@ function mockRetailers(t, amazon, walmart) {
   );
 }
 
+test("production reuses results and limits new searches", async (t) => {
+  setTestKey(t);
+  for (const name of ["NODE_ENV", "SEARCHES_PER_DAY"]) {
+    const previous = process.env[name];
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+  }
+  t.mock.method(Date, "now", () => 1000000);
+  process.env.NODE_ENV = "production";
+  process.env.SEARCHES_PER_DAY = "1";
+  const calls = mockRetailers(t, {}, {});
+  assert.equal((await search({ q: "phone" })).status, 200);
+  assert.equal((await search({ q: "PHONE" })).status, 200);
+  assert.equal((await search({ q: "charger" })).status, 429);
+  assert.equal(calls.mock.callCount(), 2);
+});
+
 test("normalizes retailer results and excludes invalid prices", async (t) => {
   setTestKey(t);
   const fetchMock = mockRetailers(

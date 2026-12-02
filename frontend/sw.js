@@ -1,4 +1,4 @@
-const CACHE = "pricetrackers-v0.9.0-beta-v1";
+const CACHE = "pricetrackers-p4-v1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -34,9 +34,7 @@ self.addEventListener("fetch", (event) => {
   if (
     event.request.method !== "GET" ||
     url.origin !== self.location.origin ||
-    url.pathname.startsWith("/api/") ||
-    url.pathname === "/health" ||
-    url.pathname === "/ready"
+    !ASSETS.some((asset) => new URL(asset, self.location.href).href === url.href)
   ) {
     return;
   }

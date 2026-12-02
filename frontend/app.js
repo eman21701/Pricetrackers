@@ -1,4 +1,8 @@
-const apiBase = "http://127.0.0.1:3000";
+const apiBase =
+  location.port === "4173" &&
+  ["localhost", "127.0.0.1"].includes(location.hostname)
+    ? `http://${location.hostname}:3000`
+    : location.origin;
 const SEARCH_CACHE_MS = 60 * 60 * 1000; // reuse a search for an hour so repeats don't spend SerpAPI credits
 const SUGGESTIONS = [
   "Blender",
@@ -152,6 +156,10 @@ async function api(path, options = {}) {
 }
 
 async function search(query) {
+  // The public server shares its cache across visitors. Avoid stacking TTLs.
+  if (location.protocol === "https:") {
+    return api(`/api/live-search?q=${encodeURIComponent(query)}`);
+  }
   const cacheKey = `pt-q:${query.toLowerCase()}`;
   try {
     const hit = JSON.parse(sessionStorage.getItem(cacheKey) || "null");

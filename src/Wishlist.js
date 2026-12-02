@@ -87,7 +87,11 @@ export function registerWishlist(app, database) {
   router.use((request, response, next) => {
     const origin = request.headers.origin;
 
-    if (request.method !== "GET" && origin && !allowedOrigins.has(origin)) {
+    const allowed =
+      process.env.NODE_ENV === "production"
+        ? origin === `https://${request.headers.host}`
+        : allowedOrigins.has(origin ?? "");
+    if (request.method !== "GET" && origin && !allowed) {
       return response.status(403).json({
         error: "Origin not allowed."
       });

@@ -1,7 +1,8 @@
 module.exports = {
   development: {
     client: "pg",
-    connection: {
+    connection: (process.env.NODE_ENV === "production" &&
+      process.env.DATABASE_URL) || {
       host: process.env.PGHOST,
       port: Number(process.env.PGPORT ?? 5432),
       database: process.env.PGDATABASE,

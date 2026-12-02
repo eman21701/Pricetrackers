@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcrypt";
 
 const BCRYPT_COST = 12;
+const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
 const BCRYPT_MAX_PASSWORD_BYTES = 72;
 
 /**
@@ -151,7 +152,7 @@ export function registerAuth(app, database) {
 
     response.setHeader(
       "Set-Cookie",
-      "pt_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
+      `pt_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`
     );
 
     return response.json({
@@ -205,7 +206,7 @@ async function startSession(database, response, userId) {
 
   response.setHeader(
     "Set-Cookie",
-    `pt_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800`
+    `pt_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure}`
   );
 }
 

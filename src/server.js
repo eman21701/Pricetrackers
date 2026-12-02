@@ -1,4 +1,5 @@
 import express from "express";
+import { fileURLToPath } from "node:url";
 import { ProductRepository } from "./ProductRepository.js";
 import { ComparisonService } from "./ComparisonService.js";
 import { registerLiveSearch } from "./LiveSearch.js";
@@ -30,6 +31,13 @@ export class PriceTrackersApplication {
 
     this.#app.use((request, response, next) => {
       const origin = request.headers.origin;
+      response.setHeader("Cache-Control", "no-store");
+      if (process.env.NODE_ENV === "production") {
+        if (origin && origin !== `https://${request.headers.host}`) {
+          return response.status(403).json({ error: "Origin not allowed." });
+        }
+        return next();
+      }
       const allowed = new Set([
         "http://127.0.0.1:4173",
         "http://localhost:4173"
@@ -139,6 +147,10 @@ export class PriceTrackersApplication {
           "Prototype demo data. Synthetic offers are not live retailer prices. Item prices exclude shipping and tax."
       });
     });
+
+    this.#app.use(
+      express.static(fileURLToPath(new URL("../frontend/", import.meta.url)))
+    );
 
     this.#app.use((_request, response) => {
       response.status(404).json({
