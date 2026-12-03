@@ -206,7 +206,7 @@ Evidence is recorded in issue #4.
 
 ---
 
-## Audit Certification
+## Historical certification — Prototype 1
 
 I certify as Team Lead that all entries above accurately represent AI usage within this project phase, all prompts have been recorded, and all code has been validated by human review and automated testing.
 
@@ -282,7 +282,7 @@ and proposed non-forced package updates. It also reviewed the password implement
 - **Tool Used:** ChatGPT
 - **Associated Git Issue:** Prototype 3 QA execution and bug log
 
-### Consolidated Prompt Submitted:
+### Exact Prompt Submitted:
 
 > “I need some help figuring out the operational logging and integration-test
 > requirements. I want you to add structured JSON logging with a timestamp, log level,
@@ -321,7 +321,7 @@ useful error responses.
 - **Tool Used:** ChatGPT
 - **Associated Git Issue:** Prototype 3 QA execution and bug log
 
-### Consolidated Prompt Submitted:
+### Exact Prompt Submitted:
 
 > “Help me add complete end-to-end, accessibility, and performance testing for
 > our beta. I want you to create Playwright journeys for desktop and mobile
@@ -351,13 +351,82 @@ corrections.
 - The k6 scenario passed its check, failed-request, and p95 latency thresholds.
 - GitHub Actions uploaded Playwright, accessibility, and performance evidence.
 
-## Final Prototype 3 certification
+---
 
-After the final CI run and tag verification, the Team Lead should certify that
-the prompt record is complete, the AI-assisted output was reviewed, and all
-claimed tests correspond to retained evidence.
+## Entry 9: Prototype 4 — Production deployment and live search
+
+- **Dates:** December 2, 2026
+- **Team member:** Eric Woods
+- **Tool:** ChatGPT
+
+### Exact Prompt Submitted
+
+> "Why does the Popular electronics section show only one listing on
+> initial load, even though a search for headphones returns results from both
+> retailers? Update the homepage so visitors can browse several listings
+> without entering a search term.
+
+**AI assistance:** ChatGPT helped interpret the failed Render deployment, the missing
+`SERPAPI_API_KEY` message, and the difference between a successful product search
+and a homepage showing only one result. It helped revise the homepage and
+refactor `src/LiveSearch.js` when the quality job rejected the search handler's
+complexity. Commit `06208b6` records the live-search, service-worker formatting,
+and minimatch dependency changes.
+
+**Human review and verification:** Eric applied the changes and reran the quality
+checks after earlier attempts failed. He searched for headphones and observed
+listings from each retailer. He separately checked that the homepage
+displayed several products without a search; the successful headphones query
+alone had not established that.
+
+## Entry 10: Prototype 4 — Basket links, wishlist, and runnable package
+
+- **Dates:** December 3, 2026
+- **Team member:** Eric Woods
+- **Tool:** ChatGPT
+
+### Exact Prompt Submitted
+
+> Add a link to each basket item that opens the corresponding Amazon or Walmart
+> listing. Purchases should take place on the retailer’s site, not within
+> PriceTrackers. I want you to also add a Wishlist shortcut beside Basket 
+> in the header so users won't have to navigate through Profile. 
+
+**AI assistance:** ChatGPT helped revise the basket and header so that each basket
+item links to its retailer and Wishlist is accessible without opening Profile.
+The change is recorded in commit `bf3baf0`. ChatGPT also helped prepare the
+Docker package and troubleshoot the origin error encountered during manual testing.
+
+**Human decisions and verification:** Eric specified that PriceTrackers should
+direct shoppers to the retailer, not process payment. On a separate Windows
+laptop I ran `PriceTrackers-RC-bf3baf0-port3000.zip`, opened the app, and
+created an account. A separate wishlist test exposed the origin error; Eric
+retested saving after the correction. On December 3 he also verified the
+[custom production domain](https://app.pricetrackers.xyz) in Chrome Incognito:
+no certificate warning, successful sign-in, and a saved item and target price
+still present after refreshing.
+
+**Human review and evidence:**
+
+- Eric compared the packaged commit (`bf3baf0`) with the merge commit
+  (`17e683c`). The differences were limited to the README, developer guide,
+  and validation report.
+- The [measurement run](https://github.com/eman21701/Pricetrackers/actions/runs/47015959120)
+  supplied the figures in the [validation report](docs/VALIDATION_REPORT.md).
+  The 43 combined tests include the 32 unit tests. The latency measurement was
+  for CI endpoints, not live retailer searches, and the six axe scans describe
+  only the tested screens.
+- Eric confirmed the [post-merge CI run](https://github.com/eman21701/Pricetrackers/actions/runs/47074106130)
+  passed. That run predates the final documentation edits. He also observed
+  the readiness monitor reporting Up and received its test notification.
+- Eric identified the old beta date and release gate during review. The final
+  audit now distinguishes the Prototype 4 checks from the historical beta
+  sign-off. The release tag and personal certification are separate steps.
+
+## Final Prototype 4 certification
 
 **Team Lead Signature:** Eric Woods  
-**Certification date:** November 5, 2026
-**Release evidence:** The `v0.9.0-beta` GitHub Release must link the final
-commit, QA issue, and successful workflow run.
+**Certification date:** December 3, 2026
+**Release target:** `v1.0.0-RELEASE` on `main`  
+**Release evidence:** See the [team-lead release audit](docs/TEAM_LEAD_AUDIT.md) for repository
+sign-off. Record the CI run for the final tagged commit in the release notes.

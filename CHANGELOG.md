@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.0.0-RELEASE (2026-12-03)
+
+### Added
+
+- Launched [PriceTrackers](https://app.pricetrackers.xyz) on a custom HTTPS domain. UptimeRobot monitors the production readiness endpoint every five minutes.
+- Added a Wishlist shortcut in the header and a retailer link for each basket item. Shoppers can open the exact listing they saved and complete their purchase on the retailer's site.
+- Packaged the app and PostgreSQL as a runnable Docker ZIP and tested it on a separate Windows laptop.
+
+### Fixed
+
+- Updated **Popular electronics** to show multiple retailer listings before a shopper enters a search.
+- Resolved an origin error that prevented wishlist saves. On the custom domain, sign-in, saving a listing, and retaining its target price after refresh were verified.
+
+### Documentation and verification
+
+- Updated the [README](README.md) with production and local setup instructions and the [developer guide](docs/DEVELOPER_GUIDE.md) with the production architecture and release process.
+- Published the [Prototype 4 validation report](docs/VALIDATION_REPORT.md) with unit, integration, end-to-end, performance, security, and accessibility results. The report distinguishes CI measurements from checks performed on the live site.
+
+### Known limitations
+
+- Amazon and Walmart results are individual listings, not guaranteed matches for the same model or bundle. Prices exclude tax and shipping.
+- Wishlist targets do not send automatic alerts. Price history and password recovery are not included.
+
 ## 0.9.0-beta (2026-11-05)
 
 ### Added

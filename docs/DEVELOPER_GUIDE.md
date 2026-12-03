@@ -1,34 +1,22 @@
 # PriceTrackers Developer and Maintenance Guide
 
-This manual covers the Prototype 4 application: how its components interact,
-how to run and monitor it, and how to verify changes before release. For
-installation and end-user instructions, see the [README](../README.md).
-For measured test results, see the [validation report](VALIDATION_REPORT.md).
+This guide covers the Prototype 4 production application, local development, and the final release process. For first-time installation and the packaged Docker commands, see the [README](../README.md).
 
 ## System context
 
-Express serves both the frontend and the JSON API. In the Docker package,
-open `http://127.0.0.1:3000`; a separate frontend server is not required.
-The public deployment is available at
-[pricetrackers.onrender.com](https://pricetrackers.onrender.com).
+In production, shoppers open [PriceTrackers](https://app.pricetrackers.xyz). Express serves both the frontend and API. The local Docker setup uses the same arrangement at `http://127.0.0.1:3000`, with PostgreSQL in a separate service. No separate frontend server is required.
 
-The browser uses the API on the same origin as the page. The separate local
-frontend on port `4173` is supported for development and browser tests; in
-that case the client calls port `3000` on the same local hostname.
+The API owns credentials, sessions, validation, retailer integration, and all
+PostgreSQL access. The browser never receives the SerpAPI key or database
+credentials.
 
 ```mermaid
 flowchart TD
-  Browser["Browser: search, basket, wishlist"] --> App["Express: frontend and API"]
-  App --> DB["PostgreSQL: accounts, sessions, wishlist, stored catalog"]
-  App --> Search["Live search and relevance filtering"]
-  Search --> Provider["SerpAPI: Amazon and Walmart results"]
-  Browser -->|"User follows a basket link"| Retailer["Retailer product page"]
+  Browser[Web client] -->|same-origin request| API[Express frontend and API]
+  API --> Services[Application services]
+  Services --> DB[(PostgreSQL 17)]
+  Services -->|server-side request| SerpAPI[SerpAPI]
 ```
-
-The basket is local to the browser. The signed-in wishlist is stored in
-PostgreSQL. Following a retailer link does not create an order or send
-payment information through PriceTrackers. Database credentials and the
-SerpAPI key stay on the server.
 
 ## Repository map
 
@@ -75,7 +63,7 @@ module, and deterministic calculations in pure services.
 ## Request lifecycle
 
 1. `logRequest` assigns a UUID and returns it in `X-Request-ID`.
-2. Express parses JSON and applies the origin policy for the current environment.
+2. Express parses JSON and checks the request origin according to the deployment environment.
 3. The route validates path, query, body, content type, authentication, and
    ownership as applicable.
 4. Database values are sent through parameterized PostgreSQL queries.
@@ -150,7 +138,7 @@ erDiagram
 - Wishlist deletion is soft: `deleted_at` hides the row, and saving the same
   listing restores it.
 - Sessions cascade when a user is deleted.
-- `google_sub` is a reserved nullable column from an earlier design; the beta
+- `google_sub` is a reserved nullable column from an earlier design; the application
   does not expose Google authentication.
 
 Do not edit a migration that teammates may already have applied. Add the next
@@ -174,23 +162,7 @@ Create `.env` from `.env.example`.
 | `PORT`                   | API process                   | No; defaults to `3000` |
 | Standard `PG*` variables | `pg` pool                     | Supplied by Compose    |
 
-For a source checkout, use `.env.example`; for the packaged Docker release,
-use `settings.example`. Keep the resulting `.env` private. The hosted service
-uses environment settings on Render rather than a developer's local file.
-
-In production, `NODE_ENV=production` enables production behavior and
-`DATABASE_URL` supplies the PostgreSQL connection. `SERPAPI_API_KEY` enables
-live search. `SEARCHES_PER_DAY` controls the per-process daily allowance
-for fresh searches (default: 20). One fresh search can request both retailers;
-failed attempts also consume the allowance. Successful two-retailer results
-can be cached for one hour. Restarting the process resets its in-memory cache
-and allowance. This is a provider-usage control, not a per-user rate limit.
-
-The client normally uses the page's own origin. In production, when a request
-includes an `Origin` header, the server expects the HTTPS origin matching
-the request host. After changing the public hostname, test sign-in and a
-wishlist write from that exact HTTPS address. A successful homepage load
-or readiness probe alone does not verify either operation.
+In production, set `NODE_ENV=production`, supply the database connection via `DATABASE_URL`, and keep `SERPAPI_API_KEY` on the backend. Do not publish their values. Normally the frontend calls its own origin; the optional local frontend on port 4173 calls the API on port 3000. After changing a hostname, test a signed-in wishlist write on the exact public HTTPS address. A successful homepage load alone does not test that path.
 
 ## HTTP interface
 
@@ -214,10 +186,6 @@ or readiness probe alone does not verify either operation.
   normalizes at most eight priced results per retailer.
 - Without a key, it returns `503 SEARCH_NOT_CONFIGURED` without making a paid
   request.
-- A successful response contains `query`, `notice`, `amazon`, and `walmart`.
-  If one retailer fails, the API can still return the other's results. If
-  both fail, it returns `502 SEARCH_FAILED`. When the production allowance
-  for fresh searches is exhausted, an uncached search returns `429`.
 
 ### Authentication
 
@@ -233,21 +201,14 @@ an `HttpOnly`, `SameSite=Lax` cookie.
 
 ### Wishlist
 
-All routes below require a signed-in session. POST and PATCH require
-`Content-Type: application/json`. Prices are nonnegative integer cents.
+All wishlist routes require a current session. POST and PATCH require JSON.
+In production, a supplied `Origin` on a write must match the HTTPS request host. Update and delete predicates include both item ID and user ID, so one
+account cannot operate on another account's records.
 
-| Method and path            | Request                                                                                                                         | Successful response                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `GET /api/wishlist`        | No body                                                                                                                         | `200` with `{ "items": [...], "count": n }`                                 |
-| `POST /api/wishlist`       | `retailer` (`Amazon` or `Walmart`), `external_id`, `title`, `price_cents`, `currency` (`USD`), `link`, and optional `thumbnail` | `200` with `{ "id": n }`; saving an existing listing updates or restores it |
-| `PATCH /api/wishlist/:id`  | `{ "target_price_cents": 2500 }` sets a $25 target; `null` clears it                                                            | `200` with `{ "ok": true }`                                                 |
-| `DELETE /api/wishlist/:id` | No body                                                                                                                         | `200` with `{ "ok": true }`; the item is soft-deleted                       |
-
-Common failures: `400` for invalid input, `401` for a missing or expired
-session, `403` for a disallowed origin, and `415` for a non-JSON POST or
-PATCH. Updating or deleting an item that is missing, deleted, or owned by
-another account returns `404`. The server derives the user ID from the
-session, not from a user ID submitted by the browser.
+- `GET /api/wishlist` returns the user's active items and count.
+- `POST /api/wishlist` saves or restores a retailer listing and returns its ID.
+- `PATCH /api/wishlist/:id` sets `target_price_cents` to integer cents or clears it with `null`.
+- `DELETE /api/wishlist/:id` soft-deletes the user's saved item.
 
 ## Error handling and data safety
 
@@ -327,7 +288,7 @@ changes. Do not use `npm audit fix --force` without reviewing breaking changes.
 
 1. Create or update a GitHub Issue with expected behavior, severity, and
    acceptance criteria.
-2. Branch from the current release branch.
+2. Create a short-lived branch from an up-to-date `main`.
 3. Make the smallest cohesive change and update tests, JSDoc, and documentation.
 4. Run the relevant local suite, then the complete CI pipeline.
 5. Link logs, screenshots, or artifacts in the issue.
@@ -340,15 +301,14 @@ the cache name in `frontend/sw.js` so installed clients receive the new files.
 ## Release process
 
 1. Confirm the working tree is clean and the branch is synchronized.
-2. Confirm all tracked findings have a documented resolution or accepted beta
+2. Confirm all tracked findings have a documented resolution or accepted
    limitation.
 3. Run all five CI jobs and preserve their artifacts.
 4. Complete the [Team Lead Audit](TEAM_LEAD_AUDIT.md).
 5. Verify `package.json`, `package-lock.json`, `CHANGELOG.md`, and the service
    worker cache identify the intended release.
-6. Create the annotated tag only after the final documentation commit.
-7. Push the tag and create the GitHub Release with test evidence and known
-   limitations.
+6. After the signed audit is merged and final CI passes, tag that `main` commit `v1.0.0-RELEASE`.
+7. Publish the GitHub Release with the tested Docker ZIP, validation evidence, and known limitations. Verify the runnable asset downloads.
 
 Do not include `.env`, `node_modules`, local database data, Playwright working
 directories, or nested ZIP files in a release archive.
@@ -358,8 +318,7 @@ directories, or nested ZIP files in a release archive.
 - Password recovery with expiring single-use tokens
 - OAuth only after provider credentials, callback validation, and account-link
   behavior are designed and tested
-- Secure production cookies, HTTPS, rate limiting, and CSRF defense review
+- Periodic review of cookie, rate-limit, and origin controls
 - Automated target-price notifications and price history
 - Product identity matching across retailer listings
-- Deployment configuration instead of hard-coded local origins
 - Manual screen-reader testing and broader browser coverage
