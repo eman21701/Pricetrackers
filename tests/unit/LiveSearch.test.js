@@ -24,7 +24,7 @@ function setTestKey(t, key = "unit-test-key") {
 
 /**
  * Captures and invokes the real registered route without starting a server.
- * @param {{ q?: string }} query Request query parameters.
+ * @param {{ q?: string, view?: string }} query Request query parameters.
  */
 async function search(query) {
   const routes = new Map();
@@ -366,6 +366,35 @@ test("shows only the searched model, not accessories or bundles", async (t) => {
       "Shure SM-7B Dynamic Studio Microphone"
     ]
   );
+});
+
+test("only Home skips category words and still excludes noise", async (t) => {
+  setTestKey(t);
+  mockRetailers(
+    t,
+    {
+      organic_results: [
+        { asin: "A", title: "Wireless Headphones", extracted_price: 20 },
+        { asin: "B", title: "Phone Case", extracted_price: 5 },
+        { asin: "C", title: "Camera" }
+      ]
+    },
+    {
+      organic_results: [
+        { us_item_id: "D", title: "Speaker", primary_offer: { offer_price: 9 } }
+      ]
+    }
+  );
+  const q = "popular electronics";
+  const home = await search({ q, view: "home" });
+  const body = /** @type {any} */ (home.body);
+  assert.equal(body.amazon.length, 1);
+  assert.equal(body.amazon[0].title, "Wireless Headphones");
+  assert.equal(body.walmart[0].title, "Speaker");
+  const typed = await search({ q });
+  assert.deepEqual(/** @type {any} */ (typed.body).amazon, []);
+  const other = await search({ q: "laptop", view: "home" });
+  assert.deepEqual(/** @type {any} */ (other.body).walmart, []);
 });
 
 test("recognizes SerpAPI's no-results messages", () => {

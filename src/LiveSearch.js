@@ -74,9 +74,9 @@ async function handleLiveSearch(request, response) {
   }
 
   const production = process.env.NODE_ENV === "production";
-  const key = query.toLowerCase();
+  const filters = listingFilters(query, request.query.view);
   if (production) {
-    const hit = cache.get(key);
+    const hit = cache.get(filters.key);
     if (hit && hit.expires > Date.now()) {
       return response.json({ ...hit.body, query, cached: true });
     }
@@ -88,7 +88,20 @@ async function handleLiveSearch(request, response) {
     }
   }
 
-  return fetchRetailerOffers(apiKey, query, response, production);
+  return fetchRetailerOffers(apiKey, query, response, production, filters);
+}
+
+/**
+ * Home browses a category, so titles need not repeat the category words.
+ * An empty title query retains accessory and bundle exclusions.
+ * @param {string} query Retailer search text.
+ * @param {unknown} view Requested view.
+ */
+function listingFilters(query, view) {
+  if (view === "home" && query === "popular electronics") {
+    return { key: "home", titleQuery: "" };
+  }
+  return { key: `search:${query.toLowerCase()}`, titleQuery: query };
 }
 
 /**
@@ -97,9 +110,16 @@ async function handleLiveSearch(request, response) {
  * @param {string} query Validated shopper query.
  * @param {ExpressResponse} response Outgoing response.
  * @param {boolean} production Whether production caching is enabled.
+ * @param {ReturnType<typeof listingFilters>} filters Cache and title rules.
  */
-async function fetchRetailerOffers(apiKey, query, response, production) {
-  const key = query.toLowerCase();
+async function fetchRetailerOffers(
+  apiKey,
+  query,
+  response,
+  production,
+  filters
+) {
+  const { key, titleQuery } = filters;
   const [amazon, walmart] = await Promise.allSettled([
     serp(apiKey, {
       engine: "amazon",
@@ -130,8 +150,8 @@ async function fetchRetailerOffers(apiKey, query, response, production) {
   const body = {
     query,
     notice: searchNotice(failed),
-    amazon: amazonOffers(query, settledBody(amazon)),
-    walmart: walmartOffers(query, settledBody(walmart))
+    amazon: amazonOffers(titleQuery, settledBody(amazon)),
+    walmart: walmartOffers(titleQuery, settledBody(walmart))
   };
   if (production && failed.length === 0) {
     if (cache.size >= 100) cache.clear();

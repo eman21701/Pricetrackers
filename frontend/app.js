@@ -155,12 +155,15 @@ async function api(path, options = {}) {
   return body;
 }
 
-async function search(query) {
+async function search(query, home = false) {
+  const params = new URLSearchParams({ q: query });
+  if (home) params.set("view", "home");
+  const path = `/api/live-search?${params}`;
   // The public server shares its cache across visitors. Avoid stacking TTLs.
   if (location.protocol === "https:") {
-    return api(`/api/live-search?q=${encodeURIComponent(query)}`);
+    return api(path);
   }
-  const cacheKey = `pt-q:${query.toLowerCase()}`;
+  const cacheKey = home ? "pt-home" : `pt-q:${query.toLowerCase()}`;
   try {
     const hit = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
     if (hit && Date.now() - hit.at < SEARCH_CACHE_MS)
@@ -168,7 +171,7 @@ async function search(query) {
   } catch {
     /* ignore */
   }
-  const body = await api(`/api/live-search?q=${encodeURIComponent(query)}`);
+  const body = await api(path);
   try {
     sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), body }));
   } catch {
@@ -524,7 +527,7 @@ async function loadHome() {
     <div class="section-head"><h2>Popular electronics</h2><p class="notice" id="notice">Loading live prices</p></div>
     <div class="grid" id="grid">${skeletons(8)}</div>`;
   try {
-    const body = await search("popular electronics");
+    const body = await search("popular electronics", true);
     if (state.tab !== "home") return;
     $("#notice").textContent = noticeText(body);
     paint(flatten(body), {
