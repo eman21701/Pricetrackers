@@ -1550,6 +1550,34 @@ dialog.drawer[open] {
   }
 }
 
+.store-link {
+  display: block;
+  width: fit-content;
+  padding: 8px 0;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .actions .hide-sm {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand > span {
+    display: none;
+  }
+  .actions .pill {
+    padding: 0 7px;
+  }
+  .top {
+    flex-wrap: wrap;
+    height: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -846,6 +846,27 @@ function addToBasket(button) {
   }, 1500);
 }
 
+// Only offer a purchase link when the listing points to its named store.
+function basketLink(item) {
+  const domain = { Amazon: "amazon.com", Walmart: "walmart.com" }[
+    item.retailer
+  ];
+  const unavailable = '<p class="meta">Retailer link unavailable</p>';
+  if (!domain || !URL.canParse(item.link)) return unavailable;
+  const url = new URL(item.link);
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.port ||
+    ![domain, `www.${domain}`].includes(url.hostname)
+  ) {
+    return unavailable;
+  }
+  const label = `View on ${esc(item.retailer)}`;
+  return `<a class="store-link" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="${label}: ${esc(item.title)} (opens in a new tab)">${label} ↗</a>`;
+}
+
 function renderBasket() {
   const list = $("#basket-list");
   const summary = $("#basket-summary");
@@ -871,6 +892,7 @@ function renderBasket() {
         <p class="line-title">${esc(item.title)}</p>
         <p class="meta"><i class="rdot ${item.retailer.toLowerCase()}"></i>${esc(item.retailer)}, ${money(item.price_cents)} each</p>
         <div class="stepper"><button type="button" data-step="-1" aria-label="${qty === 1 ? "Remove" : "Decrease quantity"}">−</button><span>${qty}</span><button type="button" data-step="1" aria-label="Increase quantity">+</button></div>
+        ${basketLink(item)}
       </div>
       <strong class="line-price">${money(item.price_cents * qty)}</strong>
     </div>`;
@@ -892,8 +914,9 @@ function renderBasket() {
     )
     .join("");
   summary.innerHTML = `${rows}
-    <div class="sum-row total"><span>Total</span><strong>${money(total)}</strong></div>
-    <div class="sum-row"><p class="notice">Before tax and shipping.</p><button type="button" class="link" id="clear-basket">Empty basket</button></div>`;
+    <div class="sum-row total"><span>Estimated total</span><strong>${money(total)}</strong></div>
+    <p class="notice">Buy on each retailer’s site in a new tab. Items and quantities don’t transfer to its cart. Prices may change and exclude tax and shipping.</p>
+    <div class="sum-row"><button type="button" class="link" id="clear-basket">Empty basket</button></div>`;
 }
 
 function openBasket() {
@@ -1117,6 +1140,18 @@ $("#brand").onclick = (event) => {
 who.onclick = () =>
   state.user ? ((state.tab = "profile"), render()) : openAuth();
 $("#basket-button").onclick = openBasket;
+$("#wishlist-button").onclick = async () => {
+  state.tab = "profile";
+  await render();
+  if (state.tab !== "profile") return;
+  const heading =
+    view.querySelector(".section-head h2") || view.querySelector("h2, h3");
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus();
+    heading.scrollIntoView({ block: "center" });
+  }
+};
 $("#theme-toggle").onclick = () => {
   const next = currentTheme() === "dark" ? "light" : "dark";
   applyTheme(next);

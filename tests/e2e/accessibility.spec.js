@@ -158,6 +158,9 @@ test("primary navigation and search work using the keyboard", async ({
   await expect(page.locator("#basket-button")).toBeFocused();
 
   await page.keyboard.press("Tab");
+  await expect(page.locator("#wishlist-button")).toBeFocused();
+
+  await page.keyboard.press("Tab");
   await expect(page.locator("#who")).toBeFocused();
 
   await page.keyboard.press("Enter");

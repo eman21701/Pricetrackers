@@ -23,7 +23,7 @@ const searchFixture = {
       price_cents: 4999,
       currency: "USD",
       rating: 4.5,
-      link: "https://example.com/walmart-headphones",
+      link: "https://www.walmart.com/ip/123456",
       thumbnail: null,
       sponsored: false
     }
@@ -79,7 +79,16 @@ test("searches, filters, and adds a listing to the basket", async ({
   await page.locator("#basket-button").click();
   await expect(page.locator("#basket-window")).toBeVisible();
   await expect(page.locator("#basket-sub")).toHaveText("1 item");
-  await expect(page.locator("#basket-summary")).toContainText("Total");
+  await expect(page.locator("#basket-summary")).toContainText(
+    "Estimated total"
+  );
+  const link = page.locator("#basket-list a");
+  await expect(link).toContainText("View on Walmart");
+  await expect(link).toHaveAttribute(
+    "href",
+    "https://www.walmart.com/ip/123456"
+  );
+  await expect(link).toHaveAttribute("target", "_blank");
 });
 
 test("creates an account and manages a database-backed wishlist", async ({
@@ -114,7 +123,7 @@ test("creates an account and manages a database-backed wishlist", async ({
   await amazonCard.getByRole("button", { name: "Save to wishlist" }).click();
   await expect(page.locator("#toasts")).toContainText("Saved to your account");
 
-  await page.locator('[data-view="profile"]').click();
+  await page.locator("#wishlist-button").click();
   await expect(
     page.getByRole("heading", { name: "Wishlist", exact: true })
   ).toBeVisible();
