@@ -99,9 +99,9 @@ jobs:
                 --test-concurrency=1 \
                 --experimental-test-coverage \
                 --test-coverage-include="src/**/*.js" \
-                --test-coverage-lines=60 \
-                --test-coverage-branches=60 \
-                --test-coverage-functions=60 \
+                --test-coverage-lines=85 \
+                --test-coverage-branches=85 \
+                --test-coverage-functions=85 \
                 tests/unit/*.test.js \
                 tests/integration/*.test.js
             ' 2>&1 | tee "$RUNNER_TEMP/integration/tests-and-coverage.log"
@@ -162,5 +162,97 @@ jobs:
         with:
           name: secret-scan-logs-${{ github.run_id }}
           path: ${{ runner.temp }}/secret-reports/
+          retention-days: 30
+          if-no-files-found: warn
+
+  e2e:
+    name: Playwright end-to-end journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Create E2E artifact directory
+        run: mkdir -p artifacts
+
+      - name: Run desktop and mobile Playwright journeys
+        run: |
+          docker compose -p pricetrackers-e2e -f compose.e2e.yml \
+            run --rm -T e2e-runner \
+            2>&1 | tee artifacts/playwright-console.log
+
+      - name: Collect E2E database logs
+        if: ${{ always() }}
+        run: |
+          docker compose -p pricetrackers-e2e -f compose.e2e.yml \
+            logs --no-color e2e-database \
+            2>&1 | tee artifacts/e2e-database.log
+
+      - name: Stop E2E containers
+        if: ${{ always() }}
+        run: |
+          docker compose -p pricetrackers-e2e -f compose.e2e.yml \
+            down --volumes --remove-orphans
+
+      - name: Upload Playwright evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-e2e-${{ github.run_id }}
+          path: artifacts/
+          retention-days: 30
+          if-no-files-found: warn
+
+  performance:
+    name: k6 load and stress benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Create performance artifact directory
+        run: mkdir -p artifacts/performance
+
+      - name: Run k6 load and stress benchmark
+        run: |
+          docker compose -p pricetrackers-performance -f compose.performance.yml \
+            run --rm -T performance-runner \
+            2>&1 | tee artifacts/performance/k6-console.log
+
+      - name: Collect performance service logs
+        if: ${{ always() }}
+        run: |
+          docker compose -p pricetrackers-performance -f compose.performance.yml \
+            logs --no-color performance-backend performance-database \
+            2>&1 | tee artifacts/performance/services.log
+
+      - name: Stop performance containers
+        if: ${{ always() }}
+        run: |
+          docker compose -p pricetrackers-performance -f compose.performance.yml \
+            down --volumes --remove-orphans
+
+      - name: Upload performance evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: performance-logs-${{ github.run_id }}
+          path: artifacts/performance/
           retention-days: 30
           if-no-files-found: warn

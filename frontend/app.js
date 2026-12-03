@@ -1,4 +1,8 @@
-const apiBase = "http://127.0.0.1:3000";
+const apiBase =
+  location.port === "4173" &&
+  ["localhost", "127.0.0.1"].includes(location.hostname)
+    ? `http://${location.hostname}:3000`
+    : location.origin;
 const SEARCH_CACHE_MS = 60 * 60 * 1000; // reuse a search for an hour so repeats don't spend SerpAPI credits
 const SUGGESTIONS = [
   "Blender",
@@ -138,7 +142,6 @@ const basketWindow = $("#basket-window");
 $$("[data-icon]").forEach((el) => {
   el.outerHTML = icons[el.dataset.icon] || "";
 });
-$("#google").href = `${apiBase}/api/auth/google`;
 
 /* ---------- Data ---------- */
 
@@ -152,8 +155,15 @@ async function api(path, options = {}) {
   return body;
 }
 
-async function search(query) {
-  const cacheKey = `pt-q:${query.toLowerCase()}`;
+async function search(query, home = false) {
+  const params = new URLSearchParams({ q: query });
+  if (home) params.set("view", "home");
+  const path = `/api/live-search?${params}`;
+  // The public server shares its cache across visitors. Avoid stacking TTLs.
+  if (location.protocol === "https:") {
+    return api(path);
+  }
+  const cacheKey = home ? "pt-home" : `pt-q:${query.toLowerCase()}`;
   try {
     const hit = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
     if (hit && Date.now() - hit.at < SEARCH_CACHE_MS)
@@ -161,7 +171,7 @@ async function search(query) {
   } catch {
     /* ignore */
   }
-  const body = await api(`/api/live-search?q=${encodeURIComponent(query)}`);
+  const body = await api(path);
   try {
     sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), body }));
   } catch {
@@ -455,7 +465,7 @@ function paintResults({ drawRuler = false } = {}) {
         }
       : {
           heading: `No results for "${state.query}"`,
-          text: "Try a broader term, like a product type instead of a model number.",
+          text: "Check the spelling, or try fewer or more general words.",
           action: `<div class="chips">${suggestionChips()}</div>`
         }
   });
@@ -517,7 +527,7 @@ async function loadHome() {
     <div class="section-head"><h2>Popular electronics</h2><p class="notice" id="notice">Loading live prices</p></div>
     <div class="grid" id="grid">${skeletons(8)}</div>`;
   try {
-    const body = await search("popular electronics");
+    const body = await search("popular electronics", true);
     if (state.tab !== "home") return;
     $("#notice").textContent = noticeText(body);
     paint(flatten(body), {
@@ -836,6 +846,27 @@ function addToBasket(button) {
   }, 1500);
 }
 
+// Only offer a purchase link when the listing points to its named store.
+function basketLink(item) {
+  const domain = { Amazon: "amazon.com", Walmart: "walmart.com" }[
+    item.retailer
+  ];
+  const unavailable = '<p class="meta">Retailer link unavailable</p>';
+  if (!domain || !URL.canParse(item.link)) return unavailable;
+  const url = new URL(item.link);
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.port ||
+    ![domain, `www.${domain}`].includes(url.hostname)
+  ) {
+    return unavailable;
+  }
+  const label = `View on ${esc(item.retailer)}`;
+  return `<a class="store-link" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="${label}: ${esc(item.title)} (opens in a new tab)">${label} ↗</a>`;
+}
+
 function renderBasket() {
   const list = $("#basket-list");
   const summary = $("#basket-summary");
@@ -861,6 +892,7 @@ function renderBasket() {
         <p class="line-title">${esc(item.title)}</p>
         <p class="meta"><i class="rdot ${item.retailer.toLowerCase()}"></i>${esc(item.retailer)}, ${money(item.price_cents)} each</p>
         <div class="stepper"><button type="button" data-step="-1" aria-label="${qty === 1 ? "Remove" : "Decrease quantity"}">−</button><span>${qty}</span><button type="button" data-step="1" aria-label="Increase quantity">+</button></div>
+        ${basketLink(item)}
       </div>
       <strong class="line-price">${money(item.price_cents * qty)}</strong>
     </div>`;
@@ -882,8 +914,9 @@ function renderBasket() {
     )
     .join("");
   summary.innerHTML = `${rows}
-    <div class="sum-row total"><span>Total</span><strong>${money(total)}</strong></div>
-    <div class="sum-row"><p class="notice">Before tax and shipping.</p><button type="button" class="link" id="clear-basket">Empty basket</button></div>`;
+    <div class="sum-row total"><span>Estimated total</span><strong>${money(total)}</strong></div>
+    <p class="notice">Buy on each retailer’s site in a new tab. Items and quantities don’t transfer to its cart. Prices may change and exclude tax and shipping.</p>
+    <div class="sum-row"><button type="button" class="link" id="clear-basket">Empty basket</button></div>`;
 }
 
 function openBasket() {
@@ -1107,6 +1140,18 @@ $("#brand").onclick = (event) => {
 who.onclick = () =>
   state.user ? ((state.tab = "profile"), render()) : openAuth();
 $("#basket-button").onclick = openBasket;
+$("#wishlist-button").onclick = async () => {
+  state.tab = "profile";
+  await render();
+  if (state.tab !== "profile") return;
+  const heading =
+    view.querySelector(".section-head h2") || view.querySelector("h2, h3");
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus();
+    heading.scrollIntoView({ block: "center" });
+  }
+};
 $("#theme-toggle").onclick = () => {
   const next = currentTheme() === "dark" ? "light" : "dark";
   applyTheme(next);

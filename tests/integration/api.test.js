@@ -86,10 +86,37 @@ function post(body) {
   };
 }
 
+test("the API also serves the website", async () => {
+  const page = await fetch(baseUrl);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /<title>PriceTrackers/i);
+});
+
+test("production accepts its HTTPS origin and rejects other origins", async () => {
+  // The test server remains local; simulate the Origin seen behind TLS.
+  process.env.NODE_ENV = "production";
+  try {
+    const accepted = await request("/health", {
+      headers: { Origin: baseUrl.replace("http:", "https:") }
+    });
+    assert.equal(accepted.status, 200);
+    const rejected = await request("/health", {
+      headers: { Origin: "https://example.org" }
+    });
+    assert.equal(rejected.status, 403);
+  } finally {
+    process.env.NODE_ENV = "test";
+  }
+});
+
 test("health and readiness report a working API and database", async () => {
   const health = await request("/health");
   assert.equal(health.status, 200);
   assert.equal(health.body.status, "ok");
+  assert.match(
+    health.headers.get("x-request-id"),
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+  );
 
   const ready = await request("/ready");
   assert.equal(ready.status, 200);

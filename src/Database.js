@@ -1,4 +1,5 @@
 import pg from "pg";
+import { writeLog } from "./Logger.js";
 
 const { Pool } = pg;
 
@@ -10,13 +11,19 @@ export class Database {
 
   constructor() {
     this.#pool = new Pool({
+      connectionString:
+        process.env.NODE_ENV === "production"
+          ? process.env.DATABASE_URL
+          : undefined,
       connectionTimeoutMillis: 3000,
       query_timeout: 3000,
       max: 5
     });
 
     this.#pool.on("error", (error) => {
-      console.error("Idle database connection error:", error.message);
+      writeLog("error", "Idle database connection error", {
+        error_message: error.message
+      });
     });
   }
 

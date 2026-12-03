@@ -1,4 +1,4 @@
-const CACHE = "pricetrackers-alpha-v5";
+const CACHE = "pricetrackers-p4-v1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -31,8 +31,15 @@ self.addEventListener("activate", (event) => {
 // Network first so code changes show up on reload; the cache is only a fallback when offline.
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== self.location.origin)
+  if (
+    event.request.method !== "GET" ||
+    url.origin !== self.location.origin ||
+    !ASSETS.some(
+      (asset) => new URL(asset, self.location.href).href === url.href
+    )
+  ) {
     return;
+  }
   event.respondWith(
     fetch(event.request)
       .then((response) => {
