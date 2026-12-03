@@ -1,366 +1,158 @@
 # PriceTrackers
 
-PriceTrackers is our Senior Design II project. Our goal is to help users
-compare prices from Amazon and Walmart in one place.
+[![Prototype CI](https://github.com/eman21701/Pricetrackers/actions/workflows/ci.yml/badge.svg?branch=release%2Fprototype4)](https://github.com/eman21701/Pricetrackers/actions/workflows/ci.yml)
 
-For Prototype 3, we have a feature-complete beta with a responsive frontend,
-live retailer search, user accounts, database-backed wishlists, automated
-testing, accessibility checks, and performance testing.
+**[Open PriceTrackers](https://pricetrackers.onrender.com)** · [Release downloads](https://github.com/eman21701/Pricetrackers/releases) · [Validation report](docs/VALIDATION_REPORT.md)
 
-Live results are separate retailer listings and may not be the exact same
-product. The prices do not include tax or shipping, so users should verify the
-item on the retailer's website before buying.
+PriceTrackers is our Wichita State University Senior Design II project. It helps shoppers search Amazon and Walmart in one place, compare listings, and save items for later. When a shopper is ready to buy, PriceTrackers opens the retailer's listing. It does not take payments or place orders.
 
-## What works so far
+## Using the app
 
-- Searching Amazon and Walmart through SerpAPI
-- Searching the stored synthetic product catalog by name, brand, or model
-- Sorting and filtering results by retailer, price, rating, and sponsored status
-- Showing the lowest visible price on the comparison ruler
-- Creating an account and signing in with an email and password
-- Logging out and invalidating the database session
-- Saving, updating, and removing database-backed wishlist items
-- Setting a target price for a wishlist item
-- Adding listings to a local comparison basket
-- Switching between light and dark themes
-- Checking whether the API and database are working
-- Writing structured JSON request logs
-- Running automated unit, integration, desktop, mobile, accessibility,
-  security, and performance checks
+1. Open the live site and browse **Popular electronics**, or search for a product such as `headphones`. Browsing does not require an account.
+2. Filter by retailer, adjust the price range, or sort the results. The price comparison shows the lowest visible listing from each store. Check the model, size, and bundle before deciding which offer is cheaper.
+3. To track an item, sign in and select the heart on its listing. Open **Wishlist** in the header to review saved items, change a target price, or remove an item. Setting a target does not send an automatic alert.
+4. To visit a retailer, add the listing to your **Basket**, open the basket, and follow the item's retailer link. The basket is a shopping list, not a checkout.
 
-Prototype 3 is under feature freeze. New features are being saved for future
-work so the beta can remain stable for testing and demonstration.
+Live search uses SerpAPI and can reuse recent results. It is not a continuous price feed. Displayed prices exclude tax and shipping; verify the current offer on the retailer's website.
 
-## Tools we are using
+## Run the packaged app
 
-- JavaScript and Node.js 24 for the backend
-- Express for API endpoints
-- PostgreSQL 17 for the database
-- Knex for database migrations and sample data
-- bcrypt for password hashing
-- HTML, CSS, and JavaScript for the frontend
-- SerpAPI for Amazon and Walmart search results
-- Docker Compose for local services and isolated test environments
-- Node's built-in test runner for unit and integration tests
-- Playwright and Axe for desktop, mobile, and accessibility testing
-- k6 for load and stress testing
-- GitHub Actions for tests, code checks, secret scanning, and saved logs
+Use this option to run PriceTrackers without cloning or building the source. It requires Docker Desktop in **Linux container mode**. The tested Prototype 4 release candidate is `PriceTrackers-RC-bf3baf0-port3000.zip`. For the final release, use the runnable asset on the [Releases page](https://github.com/eman21701/Pricetrackers/releases), not GitHub's automatically generated **Source code (zip)**.
 
-## Setting up the project
+1. Extract the runnable ZIP. Open PowerShell in the folder containing `compose.yaml`, `settings.example`, and `pricetrackers-images.tar`.
+2. On first setup, run `Copy-Item settings.example .env`. Open `.env`, choose a local database password, and enter your own `SERPAPI_API_KEY` for live search. Without a key, the app can start but live prices will not load.
+3. Load the bundled images and start the app:
 
-You will need Git, Docker Desktop, and access to this repository.
+   ```powershell
+   docker image load -i pricetrackers-images.tar
+   docker compose -p pricetrackers-rc up -d --no-build --pull never
+   ```
 
-On Windows, Docker Desktop needs WSL 2 configured. Open Docker Desktop before
-starting. You do not need to install Node.js or PostgreSQL separately when
-using the Docker commands below.
+4. Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Use this exact address for the local demo. The package starts its own database, so create a local test account rather than using your public-site account.
+5. When finished, run `docker compose -p pricetrackers-rc down`. This keeps local accounts and wishlists. Do not add `--volumes` if you want to keep them.
 
-Run these commands in PowerShell:
+## Build from source
+
+Use this option to develop or modify PriceTrackers. Stop the packaged copy first if it is already using port 3000. With Git installed and Docker Desktop running, open PowerShell. For a **fresh checkout**:
 
 ```powershell
 git clone https://github.com/eman21701/Pricetrackers.git
 cd Pricetrackers
-git switch release/prototype3-beta
+git switch release/prototype4
 Copy-Item .env.example .env
 ```
 
-Open `.env` and fill in these settings:
+If you already have a checkout, keep your existing `.env`. Configure these local settings:
 
-| Setting             | What to enter                                                   |
-| ------------------- | --------------------------------------------------------------- |
-| `POSTGRES_DB`       | `pricetrackers`                                                 |
-| `POSTGRES_USER`     | `pricetrackers`                                                 |
-| `POSTGRES_PASSWORD` | Your own local development password                             |
-| `SERPAPI_API_KEY`   | Your SerpAPI key, or leave blank when live search is not needed |
+| Setting             | Purpose                                                   |
+| ------------------- | --------------------------------------------------------- |
+| `POSTGRES_DB`       | Local database name, for example `pricetrackers`          |
+| `POSTGRES_USER`     | Local database user, for example `pricetrackers`          |
+| `POSTGRES_PASSWORD` | Your own local database password                          |
+| `SERPAPI_API_KEY`   | Your own SerpAPI key for live Amazon and Walmart listings |
 
-Do not upload `.env` to GitHub. The `.env.example` file is the template that
-teammates can use. The SerpAPI key stays on the backend and should never be
-added to frontend code.
-
-The PostgreSQL password is used when the database is first created. Changing
-it in `.env` later does not change the password in an existing database
-volume.
-
-Start the backend and database:
+Keep `.env` out of Git and the API key out of frontend code. The database password is set when PostgreSQL initializes the local volume; editing `.env` later does not change the existing database password.
 
 ```powershell
 docker compose up --build -d
+docker compose ps
 ```
 
-Create or update the database tables:
+The backend applies database migrations at startup and serves both the frontend and API at [http://127.0.0.1:3000](http://127.0.0.1:3000). A separate frontend server on port 4173 is not required.
 
-```powershell
-docker compose exec backend npx knex --knexfile knexfile.cjs migrate:latest
-```
+## API and sample data
 
-Add the sample products and prices:
+| Endpoint                          | Purpose                                                        |
+| --------------------------------- | -------------------------------------------------------------- |
+| `/health`                         | Check that the API responds                                    |
+| `/ready`                          | Check that the API can reach PostgreSQL                        |
+| `/api/live-search`                | Retrieve retailer listings for the frontend                    |
+| `/api/products`                   | List products in the stored catalog                            |
+| `/api/products?search=headphones` | Search the stored catalog                                      |
+| `/api/products/PRODUCT_ID/offers` | Compare stored offers for a product ID returned by the catalog |
+
+To load the optional sample catalog into a local source build:
 
 ```powershell
 docker compose exec backend npx knex --knexfile knexfile.cjs seed:run
 ```
 
-Check that everything started:
+| Sample product           | Walmart | Amazon | Expected comparison |
+| ------------------------ | ------: | -----: | ------------------- |
+| Demo Wireless Headphones |  $49.99 | $54.99 | Walmart is cheaper  |
+| Demo Coffee Maker        |  $34.99 | $29.99 | Amazon is cheaper   |
+| Demo USB-C Charger       |  $19.99 | $19.99 | Prices are equal    |
+
+These six offers are synthetic fixtures for repeatable tests, not current prices. Running the seed again does not duplicate them. Stored offer prices are represented in integer cents: `4999` means `$49.99`.
+
+## Architecture
+
+The HTML, CSS, and JavaScript frontend calls a Node.js 24 and Express API. Live searches go through SerpAPI. PostgreSQL 17 stores catalog data, accounts, sessions, and wishlist items. Knex manages migrations and seed data.
+
+| Location                                         | Responsibility                                                    |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| `frontend/`                                      | User interface, themes, basket, and service worker                |
+| `src/server.js`                                  | Express configuration, routes, health checks, and error handling  |
+| `src/LiveSearch.js`                              | Fetch and normalize retailer results                              |
+| `src/Auth.js` and `src/Wishlist.js`              | Account sessions and authenticated wishlist operations            |
+| `src/Database.js` and `src/ProductRepository.js` | Database access and stored catalog queries                        |
+| `src/ComparisonService.js`                       | Compare stored offers and handle tied prices                      |
+| `src/Logger.js`                                  | Structured request logs                                           |
+| `migrations/` and `seeds/`                       | Database schema and repeatable sample data                        |
+| `tests/`                                         | Unit, integration, browser, accessibility, and performance checks |
+| `.github/workflows/ci.yml`                       | Automated verification and archived test output                   |
+
+The [developer guide](docs/DEVELOPER_GUIDE.md) covers the database relationships, architecture, and maintenance procedures.
+
+## Testing and production monitoring
+
+The [Prototype 4 validation report](docs/VALIDATION_REPORT.md) links the evidence for all six test categories. In the [documented CI run](https://github.com/eman21701/Pricetrackers/actions/runs/47015959120):
+
+- All **32 unit tests** passed. The combined unit and integration run passed **43 tests**, including those 32, with **94.33% line coverage**.
+- All **10 Playwright tests** passed across desktop and mobile Chromium. Six axe scans found no automated violations on the tested home, sign-in, and search screens.
+- The k6 benchmark recorded **2,256 requests with zero failures**. Its 95th-percentile response time was **2.44 ms** for the health, readiness, and stored-search endpoints in CI, not for live retailer searches on Render.
+- The dependency audit reported **zero vulnerabilities**, and the repository secret scan reported **no leaks**.
+
+With Node.js 24 installed, run the local quality checks from the repository root:
 
 ```powershell
-docker compose ps
+npm ci
+npm run lint
+npm run typecheck
+npm run format:check
+npm test
 ```
 
-The backend should say it is running, and the database should say healthy.
-
-In a second PowerShell window, start the frontend:
-
-```powershell
-docker run --rm --name pricetrackers-frontend -p 127.0.0.1:4173:4173 --mount "type=bind,source=$($PWD.Path),target=/app" -w /app node:24-bookworm-slim sh -c "npm ci && npm run serve:frontend"
-```
-
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173) to use PriceTrackers.
-
-The backend at port 3000 only serves the API. Opening
-`http://127.0.0.1:3000/` by itself returns the expected `NOT_FOUND` response.
-
-## Trying the application and API
-
-Open these addresses in your browser:
-
-| Address                                                                                                      | What it does                                      |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| [http://127.0.0.1:4173](http://127.0.0.1:4173)                                                               | Opens the PriceTrackers frontend                  |
-| [http://localhost:3000/health](http://localhost:3000/health)                                                 | Checks whether the backend responds               |
-| [http://localhost:3000/ready](http://localhost:3000/ready)                                                   | Checks whether the backend can reach the database |
-| [http://localhost:3000/api/products](http://localhost:3000/api/products)                                     | Lists the stored sample products                  |
-| [http://localhost:3000/api/products?search=headphones](http://localhost:3000/api/products?search=headphones) | Searches the stored catalog for headphones        |
-
-To see a stored product's offers, use:
-
-```text
-http://localhost:3000/api/products/PRODUCT_ID/offers
-```
-
-Replace `PRODUCT_ID` with the ID shown in the search results.
-
-Prices in API responses are stored as integer cents. For example, `4999`
-means `$49.99`. The `is_synthetic` field identifies our made-up sample offers.
-
-The main frontend uses `/api/live-search` for Amazon and Walmart results. If
-`SERPAPI_API_KEY` is blank, the endpoint returns `SEARCH_NOT_CONFIGURED`
-without making a retailer request.
-
-## Sample data
-
-| Product                  | Walmart | Amazon | Expected result    |
-| ------------------------ | ------: | -----: | ------------------ |
-| Demo Wireless Headphones |  $49.99 | $54.99 | Walmart is cheaper |
-| Demo Coffee Maker        |  $34.99 | $29.99 | Amazon is cheaper  |
-| Demo USB-C Charger       |  $19.99 | $19.99 | Same price         |
-
-A new database with the sample data should have 3 products, 2 retailers, and
-6 offers. Running the seed command again should not add duplicates.
-
-The sample offers are used for repeatable API, integration, and performance
-tests. They are not current retailer prices.
-
-## How the code is organized
-
-| File or folder             | What it is for                                                        |
-| -------------------------- | --------------------------------------------------------------------- |
-| `frontend/`                | Contains the webpage, styles, scripts, icons, and service worker      |
-| `src/server.js`            | Configures Express, health checks, catalog routes, and error handling |
-| `src/Database.js`          | Manages database connections and parameterized queries                |
-| `src/Auth.js`              | Handles signup, login, logout, and sessions                           |
-| `src/Wishlist.js`          | Handles authenticated wishlist operations                             |
-| `src/LiveSearch.js`        | Retrieves and normalizes SerpAPI retailer results                     |
-| `src/ProductRepository.js` | Gets stored products and offers from PostgreSQL                       |
-| `src/ComparisonService.js` | Finds the lowest stored price and handles ties                        |
-| `src/Logger.js`            | Writes structured JSON logs and request IDs                           |
-| `migrations/`              | Creates and removes database tables                                   |
-| `seeds/`                   | Adds repeatable synthetic products and prices                         |
-| `tests/unit/`              | Tests comparison and logging code                                     |
-| `tests/integration/`       | Tests the API, database, accounts, and wishlists                      |
-| `tests/e2e/`               | Tests desktop/mobile user journeys and accessibility                  |
-| `tests/performance/`       | Contains the k6 load and stress benchmark                             |
-| `.github/workflows/ci.yml` | Runs the five GitHub Actions verification jobs                        |
-
-The database contains `products`, `retailers`, `offers`, `users`, `sessions`,
-and `wishlist_items`. The detailed relationships and ER diagram are in the
-[Developer Guide](docs/DEVELOPER_GUIDE.md).
-
-## Running the tests and checks
-
-Run these commands from the project folder in PowerShell.
-
-Install the development dependencies:
-
-```powershell
-docker run --rm --mount "type=bind,source=$($PWD.Path),target=/app" -w /app node:24-bookworm-slim npm ci
-```
-
-Run the unit tests:
-
-```powershell
-docker run --rm --mount "type=bind,source=$($PWD.Path),target=/app" -w /app node:24-bookworm-slim npm test
-```
-
-Check the JavaScript code:
-
-```powershell
-docker run --rm --mount "type=bind,source=$($PWD.Path),target=/app" -w /app node:24-bookworm-slim npm run lint
-```
-
-Check the JavaScript types:
-
-```powershell
-docker run --rm --mount "type=bind,source=$($PWD.Path),target=/app" -w /app node:24-bookworm-slim npm run typecheck
-```
-
-Check formatting:
-
-```powershell
-docker run --rm --mount "type=bind,source=$($PWD.Path),target=/app" -w /app node:24-bookworm-slim npm run format:check
-```
-
-Check dependencies:
-
-```powershell
-docker run --rm --mount "type=bind,source=$($PWD.Path),target=/app" -w /app node:24-bookworm-slim npm audit --audit-level=low
-```
-
-The beta currently has 10 unit tests. The verified combined unit and
-integration run completed 19 tests.
-
-Run the isolated integration tests:
+To run the integration and browser suites in their isolated Docker environments:
 
 ```powershell
 docker compose -p pricetrackers-tests -f compose.test.yml run --rm test-runner
-docker compose -p pricetrackers-tests -f compose.test.yml down --volumes --remove-orphans
-```
-
-Run the desktop and mobile Playwright tests:
-
-```powershell
 docker compose -p pricetrackers-e2e -f compose.e2e.yml run --rm e2e-runner
-docker compose -p pricetrackers-e2e -f compose.e2e.yml down --volumes --remove-orphans
 ```
 
-The Playwright suite runs five tests in desktop Chromium and five tests in
-mobile Chromium, for 10 total. It includes automated WCAG 2.1 A and AA scans,
-keyboard navigation, screen-reader names, search, basket, account, and
-database-backed wishlist checks.
+The public deployment exposes [liveness](https://pricetrackers.onrender.com/health) and [database readiness](https://pricetrackers.onrender.com/ready). UptimeRobot checks readiness every five minutes and sends email alerts.
 
-Run the k6 load and stress benchmark:
+## Troubleshooting
 
-```powershell
-New-Item -ItemType Directory -Force artifacts/performance | Out-Null
-docker compose -p pricetrackers-performance -f compose.performance.yml run --rm performance-runner
-docker compose -p pricetrackers-performance -f compose.performance.yml down --volumes --remove-orphans
-```
+- **The homepage opens, but prices do not load:** Check the backend's `SERPAPI_API_KEY`. For a local source build, recreate the backend after changing `.env`: `docker compose up -d --force-recreate backend`.
+- **The local app does not open:** Confirm Docker Desktop is running. From the source checkout, run `docker compose ps -a` and `docker compose logs --tail=80 backend`. For the packaged app, run the same commands from the extracted folder with `docker compose -p pricetrackers-rc`.
+- **The local wishlist says “origin not allowed”:** Open `http://127.0.0.1:3000` exactly as shown in `START-HERE.txt`. A different host or port is a different browser origin.
+- **The frontend looks out of date:** Hard-refresh the page. If necessary, unregister the PriceTrackers service worker in the browser's developer tools.
+- **Stopping the source build:** Run `docker compose down`. This keeps the database volume. Do not remove volumes or roll back migrations on a database whose data you need.
 
-The performance test ramps from 5 to 20 virtual users and checks health,
-readiness, stored search, failed requests, and response times.
+## Documentation and contributions
 
-GitHub Actions runs five jobs:
+- [Developer Guide](docs/DEVELOPER_GUIDE.md)
+- [Prototype 4 Validation Report](docs/VALIDATION_REPORT.md)
+- [Accessibility Audit](docs/ACCESSIBILITY_AUDIT.md)
+- [Security Notes](docs/SECURITY.md)
+- [QA Test and Bug Log](docs/QA_TEST_LOG.md)
+- [Team Lead Audit](docs/TEAM_LEAD_AUDIT.md)
+- [Changelog](CHANGELOG.md)
+- [AI Usage and Verification Log](AI_USAGE_LOG.md)
 
-1. Linting, type checking, formatting, unit tests, and dependency audit
-2. Integration tests and coverage
-3. Secret scanning
-4. Desktop/mobile Playwright and accessibility tests
-5. k6 load and stress testing
+We use GitHub Issues to track bugs and tasks. Changes are made on branches and submitted for teammate review. Pull requests should reference the issue they address and explain how the change was tested.
 
-Each job uploads logs or reports that can be downloaded from the successful
-workflow run.
+## Known limitations
 
-## Testing database rollback
-
-Rollback removes application tables and the data stored in them. Only do this
-with a local test database whose data you can replace.
-
-```powershell
-docker compose exec backend npx knex --knexfile knexfile.cjs migrate:rollback
-```
-
-To restore the tables and sample data, run `migrate:latest` and `seed:run`
-again.
-
-## If something does not start
-
-Make sure Docker Desktop is running and your files are saved.
-
-Check the containers and backend logs:
-
-```powershell
-docker compose ps -a
-docker compose logs --tail=80 backend
-```
-
-After editing backend code, rebuild it:
-
-```powershell
-docker compose up --build -d
-```
-
-If the frontend shows an older version, hard-refresh the page or unregister
-the PriceTrackers service worker in the browser developer tools. The current
-service worker uses network-first loading and does not cache API endpoints.
-
-Accounts created before the bcrypt update may not be able to sign in. Because
-password recovery is not part of this beta, use a new disposable test account
-instead of weakening password verification.
-
-To stop the main project:
-
-```powershell
-docker compose down
-```
-
-This keeps the database data. Adding `--volumes` deletes that data.
-
-## Project documentation
-
-Additional project documentation is available here:
-
-- [Developer Guide](docs/DEVELOPER_GUIDE.md) - architecture, database ERD,
-  dependencies, testing, and maintenance information
-- [Security Notes](docs/SECURITY.md) - implemented controls and known beta risks
-- [Accessibility Audit](docs/ACCESSIBILITY_AUDIT.md) - WCAG 2.1 A and AA results
-- [QA Test and Bug Log](docs/QA_TEST_LOG.md) - edge cases, severity, and resolution status
-- [Team Lead Audit](docs/TEAM_LEAD_AUDIT.md) - final requirement and release review
-- [Prototype 3 Demo Script](docs/DEMO_SCRIPT.md) - timed 8–10 minute walkthrough
-- [Changelog](CHANGELOG.md) - summary of notable project changes
-- [AI Usage & Verification Log](AI_USAGE_LOG.md) - record of AI-assisted work and verification
-
-## Working as a team
-
-We use GitHub Issues to track tasks, test findings, and bugs. Changes are made
-on branches and submitted through pull requests for review.
-
-Commit messages use prefixes such as `feat:`, `fix:`, `test:`, `docs:`, and
-`chore:`. Pull requests should reference the issues they address.
-
-For Prototype 3, findings include a severity level, resolution status, and
-verification evidence. A finding is not marked resolved until its regression
-test and the complete GitHub Actions workflow pass.
-
-## AI use
-
-We used ChatGPT to help plan the prototype, generate initial code and tests,
-draft documentation, and troubleshoot setup problems. AI-generated work was
-reviewed and verified by running the application locally, checking API
-responses, testing database migrations and rollback, and running automated
-tests and code checks.
-
-Our AI prompts, changes, and verification results are recorded in
-[AI_USAGE_LOG.md](AI_USAGE_LOG.md).
-
-## What is not finished yet
-
-The following items are outside the Prototype 3 beta:
-
-- Google sign-in
-- Forgotten-password recovery
-- Automatic target-price alerts
-- Checkout or payment processing
-- Product identity matching between Amazon and Walmart listings
-- Price-history charts
-- Public production deployment and production security hardening
-
-The local beta does not include HTTPS, secure production cookies, rate
-limiting, or a managed secrets platform. These items must be completed before
-the application could be considered for public production use.
+Retailer listings are not automatically matched to an identical model. Price-history charts, automatic target-price alerts, and password recovery are not included. Checkout happens on the retailer's website by design.
