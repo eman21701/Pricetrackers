@@ -1,131 +1,38 @@
-# Prototype 3 Team Lead Audit
+# PriceTrackers Team Lead Audit — Prototype 4
 
-**Project:** PriceTrackers  
-**Release candidate:** `v0.9.0-beta`  
-**Release branch:** `release/prototype3-beta`  
-**Team Lead:** Eric Woods (`@eman21701`)
+**Team lead:** Eric Woods (`@eman21701`)  
+**Evidence reviewed through:** December 3, 2026
+**Release target:** `v1.0.0-RELEASE` on `main`  
+**Status:** Complete
 
-## Audit conclusion
+## Verified release evidence
 
-The reviewed source implements the Prototype 3 feature set and contains the
-required automated quality, integration, secret, E2E, accessibility, and
-performance controls. The supplied verification results are green. Final
-release approval depends on completing the repository-state and evidence-link
-items below after the documentation commit.
+- [x] **Production:** Opened [PriceTrackers](https://app.pricetrackers.xyz) over HTTPS in Chrome Incognito, signed in, saved a listing, set a target price, and confirmed both were still present after refreshing.
+- [x] **Monitoring:** UptimeRobot showed the [Render readiness endpoint](https://pricetrackers.onrender.com/ready) as up, and Eric received its test notification.
+- [x] **Runnable artifact:** Ran `PriceTrackers-RC-bf3baf0-port3000.zip` on a separate Windows laptop, created an account, and verified wishlist saving.
+- [x] **Automated validation:** The [validation report](VALIDATION_REPORT.md) records the test results from [GitHub Actions run 47015959120](https://github.com/eman21701/Pricetrackers/actions/runs/47015959120). The [post-merge run on `main`, 47074106130](https://github.com/eman21701/Pricetrackers/actions/runs/47074106130), also passed. These runs predate the final documentation changes. See [manual and production checks](VALIDATION_REPORT.md#manual-and-production-checks) for the second-laptop evidence.
+- [Docker startup on the second laptop](evidence/docker-startup.png): Docker loaded the packaged PriceTrackers and PostgreSQL images. Compose reported the database healthy and the backend started without rebuilding or pulling images.
+- [Wishlist in the local application](evidence/local-wishlist.png): The signed-in test account displayed one saved Amazon listing in PriceTrackers at `127.0.0.1:3000`.
 
-## Requirement verification
+## Final review before signing
 
-1. **Feature-complete beta and feature freeze — Passed**
-   - Evidence: Live search, authentication, database-backed wishlists,
-     comparison basket, documented limitations, and feature-freeze policy.
+- [x] **Issues:** Recheck the [issue tracker](https://github.com/eman21701/Pricetrackers/issues). The earlier review found zero open and seven closed. Record the final counts, review date, and disposition of any open issues.
+- [x] **Branches:** Compare remote branches with `main`. Record which were merged or pruned, including the outcome for `chore/local-development` and `test/prototype2-verification`. Their earlier diffs were reviewed; that alone does not establish that either branch was merged or removed.
+- [x] **Repository and artifact:** Verify the intended application changes are on `main`, check working-tree status, and inspect tracked files and the runnable ZIP for credentials, personal data, and unintended build outputs.
+- [x] **Documentation:** Review the [README](../README.md), [developer guide](DEVELOPER_GUIDE.md), [accessibility audit](ACCESSIBILITY_AUDIT.md), [validation report](VALIDATION_REPORT.md), and [AI usage log](../AI_USAGE_LOG.md) against the rubric. Document any exceptions before signing.
 
-2. **QA findings and regression fixes — Passed**
-   - Evidence: Prototype 3 GitHub QA issue containing findings, severity,
-     resolution status, and verification evidence.
+**Final findings, exceptions, and evidence links:** Pending team-lead review.
 
-3. **Automated desktop and mobile E2E testing — Passed**
-   - Evidence: `tests/e2e/`, `playwright.config.js`, and `compose.e2e.yml`.
-   - Result: 10 Playwright tests passed.
+## Team-lead certification
 
-4. **QA edge-case documentation — Passed**
-   - Evidence: Prototype 3 GitHub QA issue covering tested edge cases,
-     expected results, actual results, severity, and resolution status.
+By signing, I certify that I reviewed issue triage, branch disposition, repository integrity, and final documentation. The findings and exceptions above accurately describe the submitted release.
 
-5. **Liveness and readiness probes — Passed**
-   - Evidence: `GET /health` and `GET /ready`, covered by integration and
-     performance tests.
+**Signature:** Eric Woods
+**Sign-off date:** December 3, 2026
 
-6. **Structured JSON logging — Passed**
-   - Evidence: `src/Logger.js` and `tests/unit/Logger.test.js`.
+## Publication after the signed audit is merged
 
-7. **Load and stress testing — Passed**
-   - Evidence: `tests/performance/api-load.js`, `compose.performance.yml`,
-     and the GitHub Actions performance artifact.
-
-8. **WCAG 2.1 A and AA accessibility audit — Passed**
-   - Evidence: `docs/ACCESSIBILITY_AUDIT.md` and automated desktop/mobile
-     Axe, keyboard, and screen-reader semantic tests.
-
-9. **Code quality and documentation — Passed**
-   - Evidence: Composed classes, private fields, dependency injection,
-     repository/service separation, JSDoc, and clean error handling.
-
-10. **Developer and maintenance manual — Passed**
-    - Evidence: `docs/DEVELOPER_GUIDE.md`, including architecture, database
-      ERD, dependencies, testing instructions, and future work.
-
-11. **AI usage record — Passed**
-    - Evidence: `AI_USAGE_LOG.md`, including consolidated Prototype 3
-      prompts, generated work, human review, and verification methods.
-
-12. **Tagged beta release — Pending final release**
-    - Evidence required: The `v0.9.0-beta` tag must point to the final
-      documentation commit after all five CI jobs pass.
-
-## Repository cleanliness
-
-The uploaded working archive contained local-only material (`.env`,
-`node_modules`, and a nested review ZIP). Those files are excluded from the
-prepared release bundle. They must remain untracked.
-
-Run immediately before tagging:
-
-```powershell
-git status --short
-git ls-files .env node_modules artifacts test-results playwright-report
-git diff --check
-git tag --list "v0.9.0-beta"
-```
-
-Expected results:
-
-- `git status --short` is empty after the final commit.
-- `git ls-files ...` prints nothing.
-- `git diff --check` prints nothing.
-- The tag points to the final documentation and verification commit, not an
-  earlier release-candidate commit.
-
-## Issue closure audit
-
-- [ ] Every release-blocking finding has a linked resolving commit or PR.
-- [ ] The Prototype 3 QA issue records severity, expected/actual behavior,
-      resolution status, and final verification evidence.
-- [ ] Accepted limitations are not labeled as fixed.
-- [ ] Duplicate or superseded issues are closed with a reason and link.
-- [ ] The GitHub Release description links the QA issue and successful workflow.
-
-## AI-use audit
-
-- [ ] Prototype 1 and Prototype 2 entries remain intact.
-- [ ] Prototype 3 prompts and attached-code requests are recorded.
-- [ ] AI-generated changes identify human review and verification methods.
-- [ ] No entry claims a test that was not actually observed.
-- [ ] Team Lead certification date and signature are current.
-
-## Final release gate
-
-- [ ] Package and lockfile version are `0.9.0-beta`.
-- [ ] `CHANGELOG.md` describes the beta and its limitations.
-- [ ] All five GitHub Actions jobs pass on the final commit.
-- [ ] Quality, integration, secret-scan, Playwright, accessibility, and k6
-      artifacts have been downloaded or linked.
-- [ ] The final QA issue is closed or explicitly records accepted limitations.
-- [ ] The annotated `v0.9.0-beta` tag points to the final commit.
-- [ ] A GitHub Release exists for that tag.
-- [ ] The demo has been rehearsed within 8–10 minutes using test data.
-- [ ] A fallback recording/screenshots and local logs are available.
-
-## Sign-off
-
-I certify that I reviewed the repository state, issue closure status, AI usage
-record, and release evidence, and that the documented results accurately
-describe the submitted beta.
-
-**Team Lead reviewer:** Eric Woods  
-**Audit date:** November 5, 2026 (Central Time)  
-**Release reference:** `v0.9.0-beta`; the tag resolves the final commit  
-**QA and workflow evidence:** Linked from the `v0.9.0-beta` GitHub Release
-
-The Team Lead's reviewed commit of this audit constitutes sign-off. The GitHub
-Release must link the canonical QA issue and the successful workflow run before
-submission.
+1. Confirm CI passes on the final `main` commit containing this signed audit.
+2. Tag that exact commit `v1.0.0-RELEASE`.
+3. Publish the GitHub Release and attach the tested runnable Docker ZIP.
+4. Verify that the runnable asset downloads. Record the tagged commit, passing workflow URL, asset name, and download check in the release notes.

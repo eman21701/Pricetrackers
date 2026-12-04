@@ -1,8 +1,8 @@
 # PriceTrackers
 
-[![Prototype CI](https://github.com/eman21701/Pricetrackers/actions/workflows/ci.yml/badge.svg?branch=release%2Fprototype4)](https://github.com/eman21701/Pricetrackers/actions/workflows/ci.yml)
+[![Prototype CI](https://github.com/eman21701/Pricetrackers/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eman21701/Pricetrackers/actions/workflows/ci.yml)
 
-**[Open PriceTrackers](https://pricetrackers.onrender.com)** · [Release downloads](https://github.com/eman21701/Pricetrackers/releases) · [Validation report](docs/VALIDATION_REPORT.md)
+**[Open PriceTrackers](https://app.pricetrackers.xyz)** · [Release downloads](https://github.com/eman21701/Pricetrackers/releases) · [Validation report](docs/VALIDATION_REPORT.md)
 
 PriceTrackers is our Wichita State University Senior Design II project. It helps shoppers search Amazon and Walmart in one place, compare listings, and save items for later. When a shopper is ready to buy, PriceTrackers opens the retailer's listing. It does not take payments or place orders.
 
@@ -17,7 +17,7 @@ Live search uses SerpAPI and can reuse recent results. It is not a continuous pr
 
 ## Run the packaged app
 
-Use this option to run PriceTrackers without cloning or building the source. It requires Docker Desktop in **Linux container mode**. The tested Prototype 4 release candidate is `PriceTrackers-RC-bf3baf0-port3000.zip`. For the final release, use the runnable asset on the [Releases page](https://github.com/eman21701/Pricetrackers/releases), not GitHub's automatically generated **Source code (zip)**.
+Use this option to run PriceTrackers without cloning or building the source. It requires Docker Desktop in **Linux container mode**. The tested Prototype 4 release candidate is `PriceTrackers-RC-bf3baf0-port3000.zip`. Once `v1.0.0-RELEASE` is published, download the runnable ZIP from that release’s **Assets** section on the [Releases page](https://github.com/eman21701/Pricetrackers/releases), not GitHub's automatically generated **Source code (zip)**.
 
 1. Extract the runnable ZIP. Open PowerShell in the folder containing `compose.yaml`, `settings.example`, and `pricetrackers-images.tar`.
 2. On first setup, run `Copy-Item settings.example .env`. Open `.env`, choose a local database password, and enter your own `SERPAPI_API_KEY` for live search. Without a key, the app can start but live prices will not load.
@@ -38,7 +38,7 @@ Use this option to develop or modify PriceTrackers. Stop the packaged copy first
 ```powershell
 git clone https://github.com/eman21701/Pricetrackers.git
 cd Pricetrackers
-git switch release/prototype4
+git switch main
 Copy-Item .env.example .env
 ```
 
@@ -113,6 +113,8 @@ The [Prototype 4 validation report](docs/VALIDATION_REPORT.md) links the evidenc
 - The k6 benchmark recorded **2,256 requests with zero failures**. Its 95th-percentile response time was **2.44 ms** for the health, readiness, and stored-search endpoints in CI, not for live retailer searches on Render.
 - The dependency audit reported **zero vulnerabilities**, and the repository secret scan reported **no leaks**.
 
+The [post-merge CI run on `main`](https://github.com/eman21701/Pricetrackers/actions/runs/47074106130) also passed.
+
 With Node.js 24 installed, run the local quality checks from the repository root:
 
 ```powershell
@@ -130,7 +132,7 @@ docker compose -p pricetrackers-tests -f compose.test.yml run --rm test-runner
 docker compose -p pricetrackers-e2e -f compose.e2e.yml run --rm e2e-runner
 ```
 
-The public deployment exposes [liveness](https://pricetrackers.onrender.com/health) and [database readiness](https://pricetrackers.onrender.com/ready). UptimeRobot checks readiness every five minutes and sends email alerts.
+The public deployment exposes [liveness](https://app.pricetrackers.xyz/health) and [database readiness](https://app.pricetrackers.xyz/ready). UptimeRobot checks the [Render readiness URL](https://pricetrackers.onrender.com/ready) every five minutes. A test email notification was received.
 
 ## Troubleshooting
 
