@@ -1,7 +1,7 @@
 # PriceTrackers Team Lead Audit — Prototype 4
 
 **Team lead:** Eric Woods (`@eman21701`)  
-**Evidence reviewed through:** December 3, 2026 
+**Evidence reviewed through:** December 3, 2026
 **Release target:** `v1.0.0-RELEASE` on `main`  
 **Status:** Complete
 

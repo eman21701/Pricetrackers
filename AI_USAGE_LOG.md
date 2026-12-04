@@ -389,8 +389,8 @@ alone had not established that.
 
 > Add a link to each basket item that opens the corresponding Amazon or Walmart
 > listing. Purchases should take place on the retailer’s site, not within
-> PriceTrackers. I want you to also add a Wishlist shortcut beside Basket 
-> in the header so users won't have to navigate through Profile. 
+> PriceTrackers. I want you to also add a Wishlist shortcut beside Basket
+> in the header so users won't have to navigate through Profile.
 
 **AI assistance:** ChatGPT helped revise the basket and header so that each basket
 item links to its retailer and Wishlist is accessible without opening Profile.
